@@ -74,7 +74,9 @@ function MainTabs({ onLogout }) {
       <Tab.Screen name="About" component={About} />
       <Tab.Screen name="Booking" component={Booking} />
       <Tab.Screen name="Routes" component={Routes} />
-      <Tab.Screen name="Profile" component={Profile} />
+      <Tab.Screen name="Profile">
+        {(props) => <Profile {...props} onLogout={onLogout} />}
+      </Tab.Screen>
     </Tab.Navigator>
   );
 }
@@ -144,31 +146,48 @@ export default function App() {
                   )}
                 </Stack.Screen>
                 
-                {/* STACK SCREENS (Not in tabs) */}
+                {/* STACK SCREENS (Not in tabs) - WITH BOTTOM SAFE AREA */}
                 <Stack.Screen 
                   name="ScheduleSelection" 
-                  component={ScheduleSelection}
                   options={{
                     headerShown: false,
                     presentation: 'card',
                   }}
-                />
+                >
+                  {props => (
+                    <SafeAreaView style={{ flex: 1 }} edges={["bottom"]}>
+                      <ScheduleSelection {...props} />
+                    </SafeAreaView>
+                  )}
+                </Stack.Screen>
+                
                 <Stack.Screen 
                   name="SeatSelection" 
-                  component={SeatSelection}
                   options={{
                     headerShown: false,
                     presentation: 'card',
                   }}
-                />
+                >
+                  {props => (
+                    <SafeAreaView style={{ flex: 1 }} edges={["bottom"]}>
+                      <SeatSelection {...props} />
+                    </SafeAreaView>
+                  )}
+                </Stack.Screen>
+                
                 <Stack.Screen 
                   name="StopSelection" 
-                  component={StopSelection}
                   options={{
                     headerShown: false,
                     presentation: 'card',
                   }}
-                />
+                >
+                  {props => (
+                    <SafeAreaView style={{ flex: 1 }} edges={["bottom"]}>
+                      <StopSelection {...props} />
+                    </SafeAreaView>
+                  )}
+                </Stack.Screen>
               </>
             ) : (
               <>

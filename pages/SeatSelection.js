@@ -145,7 +145,7 @@ const SeatSelection = () => {
         [
           {
             text: "OK",
-            onPress: () => navigation.navigate("Home"),
+            onPress: () => navigation.navigate("MainTabs"),
           },
         ]
       );
@@ -164,7 +164,7 @@ const SeatSelection = () => {
             onPress: async () => {
               // Clear storage and navigate to login
               await AsyncStorage.multiRemove(["token", "userData"]);
-              navigation.navigate("Login");
+              navigation.navigate("MainTabs");
             }
           }
         ]

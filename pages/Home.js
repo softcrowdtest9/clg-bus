@@ -95,10 +95,34 @@ const Home = ({ navigation }) => {
     try {
       const userDataString = await AsyncStorage.getItem("userData");
       if (userDataString) {
-        setUserData(JSON.parse(userDataString));
+        const data = JSON.parse(userDataString);
+        setUserData(data);
+      } else {
+        // If no user data in AsyncStorage, try to fetch from API
+        await loadUserProfileFromAPI();
       }
     } catch (error) {
       console.log("Error fetching user data:", error);
+    }
+  };
+
+  const loadUserProfileFromAPI = async () => {
+    try {
+      const token = await AsyncStorage.getItem("token");
+      if (token) {
+        const response = await axios.get("http://192.168.1.10:5000/api/users/profile", {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        
+        if (response.data.status === "success") {
+          const apiData = response.data.data;
+          setUserData(apiData);
+          // Store in AsyncStorage for future use
+          await AsyncStorage.setItem("userData", JSON.stringify(apiData));
+        }
+      }
+    } catch (error) {
+      console.log("Error loading user profile from API:", error);
     }
   };
 
@@ -111,6 +135,10 @@ const Home = ({ navigation }) => {
     } catch (error) {
       console.log("Error fetching popular routes:", error);
     }
+  };
+
+  const handleProfilePress = () => {
+    navigation.navigate("Profile");
   };
 
   const handleSearch = async () => {
@@ -136,7 +164,7 @@ const Home = ({ navigation }) => {
         setShowSearchModal(false);
         // Scroll to results after search
         setTimeout(() => {
-          scrollViewRef.current?.scrollTo({ y: 180, animated: true });
+          scrollViewRef.current?.scrollTo({ y: 220, animated: true });
         }, 300);
       } else {
         setSearchResults([]);
@@ -275,25 +303,49 @@ const Home = ({ navigation }) => {
         contentContainerStyle={styles.contentContainer}
         showsVerticalScrollIndicator={false}
       >
-        {/* HEADER */}
+        {/* HEADER WITH PROFILE */}
         <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            <Image
-              source={{ 
-                uri: userData?.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80"
-              }}
-              style={styles.avatar}
-            />
-            <View>
+          <TouchableOpacity 
+            style={styles.profileContainer}
+            onPress={handleProfilePress}
+            activeOpacity={0.8}
+          >
+            <View style={styles.avatarContainer}>
+              <Image
+                source={{ 
+                  uri: userData?.profile_image 
+                    ? `http://192.168.1.10:5000${userData.profile_image}`
+                    : "https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
+                }}
+                style={styles.avatar}
+              />
+              <View style={styles.onlineIndicator} />
+            </View>
+            <View style={styles.userInfo}>
               <Text style={styles.location}>Welcome to BusBook</Text>
               <Text style={styles.greeting}>
-                Hello {userData?.name?.split(" ")[0] || "Guest"}!
+                Hello {userData?.name?.split(" ")[0] || "Guest"}! 👋
               </Text>
             </View>
-          </View>
+          </TouchableOpacity>
           <TouchableOpacity style={styles.notificationButton}>
             <Ionicons name="notifications-outline" size={24} color="#333" />
+            <View style={styles.notificationBadge}>
+              <Text style={styles.notificationBadgeText}>3</Text>
+            </View>
           </TouchableOpacity>
+        </View>
+
+        {/* WELCOME MESSAGE */}
+        <View style={styles.welcomeCard}>
+          <View style={styles.welcomeTextContainer}>
+            <Text style={styles.welcomeTitle}>Ready for your next journey?</Text>
+            <Text style={styles.welcomeSubtitle}>Book buses and travel comfortably</Text>
+          </View>
+          <Image
+            source={{ uri: "https://cdn-icons-png.flaticon.com/512/3097/3097140.png" }}
+            style={styles.welcomeIcon}
+          />
         </View>
 
         {/* SEARCH FIELD - Main visible field */}
@@ -385,6 +437,40 @@ const Home = ({ navigation }) => {
                 ]}
               />
             ))}
+          </View>
+        </View>
+
+        {/* QUICK ACTIONS */}
+        <View style={styles.quickActionsContainer}>
+          <Text style={styles.quickActionsTitle}>Quick Actions</Text>
+          <View style={styles.quickActionsGrid}>
+            <TouchableOpacity style={styles.quickActionButton} onPress={() => navigation.navigate("MyBookings")}>
+              <View style={[styles.quickActionIcon, { backgroundColor: "#E3F2FD" }]}>
+                <Ionicons name="ticket-outline" size={24} color="#1976D2" />
+              </View>
+              <Text style={styles.quickActionText}>My Bookings</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity style={styles.quickActionButton} onPress={() => navigation.navigate("SavedRoutes")}>
+              <View style={[styles.quickActionIcon, { backgroundColor: "#E8F5E9" }]}>
+                <Ionicons name="heart-outline" size={24} color="#388E3C" />
+              </View>
+              <Text style={styles.quickActionText}>Saved</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity style={styles.quickActionButton} onPress={() => navigation.navigate("History")}>
+              <View style={[styles.quickActionIcon, { backgroundColor: "#FFF3E0" }]}>
+                <Ionicons name="time-outline" size={24} color="#F57C00" />
+              </View>
+              <Text style={styles.quickActionText}>History</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity style={styles.quickActionButton} onPress={() => navigation.navigate("Offers")}>
+              <View style={[styles.quickActionIcon, { backgroundColor: "#FCE4EC" }]}>
+                <Ionicons name="gift-outline" size={24} color="#C2185B" />
+              </View>
+              <Text style={styles.quickActionText}>Offers</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -545,7 +631,6 @@ const Home = ({ navigation }) => {
                   selectedTextColor: "#FFFFFF"
                 }
               }}
-              // Removed minDate to allow previous dates
               theme={{
                 backgroundColor: "#FFFFFF",
                 calendarBackground: "#FFFFFF",
@@ -605,7 +690,7 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     paddingHorizontal: 16,
-    paddingTop: 50,
+    paddingTop: 20,
     paddingBottom: 30,
   },
   header: {
@@ -614,29 +699,94 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 20,
   },
-  headerLeft: {
+  profileContainer: {
     flexDirection: "row",
     alignItems: "center",
+    flex: 1,
+  },
+  avatarContainer: {
+    position: "relative",
+    marginRight: 12,
   },
   avatar: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    marginRight: 12,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
+    backgroundColor: "#F3F4F6",
+  },
+  onlineIndicator: {
+    position: "absolute",
+    bottom: 2,
+    right: 2,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: "#4CAF50",
     borderWidth: 2,
     borderColor: "#FFFFFF",
+  },
+  userInfo: {
+    flex: 1,
   },
   location: {
     fontSize: 12,
     color: "#666",
+    marginBottom: 4,
   },
   greeting: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: "bold",
     color: "#333",
   },
   notificationButton: {
     padding: 8,
+    position: "relative",
+  },
+  notificationBadge: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    backgroundColor: "#FF5252",
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  notificationBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 10,
+    fontWeight: "bold",
+  },
+  welcomeCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#4F46E5",
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 20,
+  },
+  welcomeTextContainer: {
+    flex: 1,
+  },
+  welcomeTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#FFFFFF",
+    marginBottom: 6,
+  },
+  welcomeSubtitle: {
+    fontSize: 14,
+    color: "#E0E0E0",
+  },
+  welcomeIcon: {
+    width: 60,
+    height: 60,
+    tintColor: "#FFFFFF",
+    opacity: 0.8,
   },
   searchField: {
     flexDirection: "row",
@@ -646,6 +796,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 16,
     marginBottom: 20,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   searchFieldText: {
     flex: 1,
@@ -676,6 +831,11 @@ const styles = StyleSheet.create({
     padding: 20,
     alignItems: "center",
     marginBottom: 20,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   noResultsIcon: {
     width: 80,
@@ -758,6 +918,39 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     width: 24,
   },
+  quickActionsContainer: {
+    marginBottom: 20,
+  },
+  quickActionsTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#333",
+    marginBottom: 15,
+  },
+  quickActionsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+  },
+  quickActionButton: {
+    width: (width - 48) / 4,
+    alignItems: "center",
+    marginBottom: 15,
+  },
+  quickActionIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  quickActionText: {
+    fontSize: 12,
+    color: "#333",
+    fontWeight: "500",
+    textAlign: "center",
+  },
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -782,6 +975,11 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 16,
     marginBottom: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   popularHeader: {
     flexDirection: "row",
@@ -1020,6 +1218,11 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     marginBottom: 16,
     overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   cardImageContainer: {
     position: "relative",
